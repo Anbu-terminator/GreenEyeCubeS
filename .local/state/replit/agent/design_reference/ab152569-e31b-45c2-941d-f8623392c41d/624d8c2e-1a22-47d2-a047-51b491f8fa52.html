@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Green Eye Cube - Smart Agriculture Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'agri-green': '#22C55E',
+                        'agri-dark-green': '#16A34A',
+                        'agri-lime': '#84CC16',
+                        'agri-olive': '#65A30D',
+                        'agri-amber': '#F59E0B',
+                        'agri-red': '#DC2626',
+                    },
+                    fontFamily: {
+                        'inter': ['Inter', 'sans-serif'],
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'bounce-gentle': 'bounce 2s infinite',
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-gray-50 font-inter">
+    <!-- @COMPONENT: Header [navigation and branding] -->
+    <header class="bg-white shadow-sm border-b border-gray-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 bg-agri-green rounded-lg flex items-center justify-center">
+                        <i class="fas fa-cube text-white text-xl"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-xl font-bold text-gray-900">Green Eye Cube</h1>
+                        <p class="text-sm text-gray-600">Smart Agriculture Dashboard</p>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <!-- @STATE: lastUpdate:string -->
+                    <div class="text-sm text-gray-600">
+                        <i class="fas fa-sync-alt animate-spin text-agri-green mr-1"></i>
+                        <span data-bind="lastUpdate">Last updated: 2 min ago</span>
+                    </div>
+                    <div class="w-8 h-8 bg-gray-300 rounded-full"></div>
+                </div>
+            </div>
+        </div>
+    </header>
+    <!-- @END_COMPONENT: Header -->
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- @COMPONENT: AlertBanner [rain alert system] -->
+        <div id="rain-alert" class="mb-6 hidden">
+            <div class="bg-agri-red bg-opacity-10 border border-agri-red rounded-lg p-4">
+                <div class="flex items-center">
+                    <i class="fas fa-cloud-rain text-agri-red text-xl mr-3 animate-bounce-gentle"></i>
+                    <div>
+                        <h3 class="font-semibold text-agri-red">Rain Alert Active</h3>
+                        <p class="text-sm text-gray-700 mt-1">Heavy rainfall expected in the next 24 hours. Consider protective measures for your crops.</p>
+                    </div>
+                    <button class="ml-auto text-agri-red hover:text-red-800">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+        <!-- @END_COMPONENT: AlertBanner -->
+
+        <!-- @COMPONENT: DashboardGrid [main dashboard layout] -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            
+            <!-- Left Column - Charts and Sensors -->
+            <div class="lg:col-span-2 space-y-6">
+                
+                <!-- @COMPONENT: SensorDataCard [ThingSpeak live data] -->
+                <div class="bg-white rounded-xl shadow-lg p-6">
+                    <div class="flex items-center justify-between mb-6">
+                        <h2 class="text-xl font-semibold text-gray-900">Live Sensor Data</h2>
+                        <div class="flex items-center space-x-2">
+                            <div class="w-2 h-2 bg-agri-green rounded-full animate-pulse-slow"></div>
+                            <span class="text-sm text-gray-600">ThingSpeak Channel: 3028530</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Sensor Value Cards -->
+                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                        <!-- @MAP: sensorData.map(sensor => ( -->
+                        <div class="bg-gradient-to-r from-agri-green to-agri-lime p-4 rounded-lg text-white">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm opacity-90">Angle</p>
+                                    <p class="text-2xl font-bold" data-bind="sensor.angle">45°</p>
+                                </div>
+                                <i class="fas fa-compass text-xl opacity-75"></i>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-gradient-to-r from-blue-500 to-blue-600 p-4 rounded-lg text-white">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm opacity-90">VOC Level</p>
+                                    <p class="text-2xl font-bold" data-bind="sensor.vocVal">287 ppm</p>
+                                </div>
+                                <i class="fas fa-cloud text-xl opacity-75"></i>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-gradient-to-r from-amber-500 to-orange-500 p-4 rounded-lg text-white">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm opacity-90">Soil Moisture</p>
+                                    <p class="text-2xl font-bold" data-bind="sensor.soilVal">68%</p>
+                                </div>
+                                <i class="fas fa-tint text-xl opacity-75"></i>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-gradient-to-r from-yellow-400 to-yellow-500 p-4 rounded-lg text-white">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm opacity-90">Light Value</p>
+                                    <p class="text-2xl font-bold" data-bind="sensor.lightVal">742</p>
+                                </div>
+                                <i class="fas fa-sun text-xl opacity-75"></i>
+                            </div>
+                        </div>
+                        <!-- @END_MAP )) -->
+                    </div>
+                    
+                    <!-- Chart Container -->
+                    <div class="h-64 bg-gray-50 rounded-lg flex items-center justify-center">
+                        <canvas id="sensorChart" class="w-full h-full" data-implementation="Chart.js line chart for real-time sensor data"></canvas>
+                    </div>
+                </div>
+                <!-- @END_COMPONENT: SensorDataCard -->
+
+                <!-- @COMPONENT: NDVIVisualization [NDVI heatmap simulation] -->
+                <div class="bg-white rounded-xl shadow-lg p-6">
+                    <div class="flex items-center justify-between mb-6">
+                        <h2 class="text-xl font-semibold text-gray-900">NDVI Analysis</h2>
+                        <div class="flex items-center space-x-2">
+                            <span class="text-sm text-gray-600">Based on Light Sensor</span>
+                            <button class="px-3 py-1 bg-agri-green text-white rounded-md text-sm hover:bg-agri-dark-green transition-colors" data-event="click:regenerateNDVI">
+                                <i class="fas fa-sync-alt mr-1"></i>
+                                Refresh
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="flex flex-col lg:flex-row gap-6">
+                        <!-- NDVI Heatmap -->
+                        <div class="flex-1">
+                            <canvas id="ndviCanvas" width="300" height="300" class="w-full max-w-sm mx-auto border rounded-lg shadow-sm" data-implementation="Canvas-based NDVI heatmap generation"></canvas>
+                        </div>
+                        
+                        <!-- NDVI Legend and Stats -->
+                        <div class="lg:w-64 space-y-4">
+                            <div class="bg-gray-50 p-4 rounded-lg">
+                                <h3 class="font-semibold mb-3">NDVI Scale</h3>
+                                <div class="space-y-2">
+                                    <div class="flex items-center">
+                                        <div class="w-4 h-4 bg-red-500 rounded mr-3"></div>
+                                        <span class="text-sm">< 0.2 (Poor)</span>
+                                    </div>
+                                    <div class="flex items-center">
+                                        <div class="w-4 h-4 bg-yellow-500 rounded mr-3"></div>
+                                        <span class="text-sm">0.2-0.4 (Fair)</span>
+                                    </div>
+                                    <div class="flex items-center">
+                                        <div class="w-4 h-4 bg-green-400 rounded mr-3"></div>
+                                        <span class="text-sm">0.4-0.6 (Good)</span>
+                                    </div>
+                                    <div class="flex items-center">
+                                        <div class="w-4 h-4 bg-green-700 rounded mr-3"></div>
+                                        <span class="text-sm">> 0.6 (Excellent)</span>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="bg-gray-50 p-4 rounded-lg">
+                                <h3 class="font-semibold mb-2">Current Stats</h3>
+                                <div class="space-y-2 text-sm">
+                                    <div class="flex justify-between">
+                                        <span>Average NDVI:</span>
+                                        <span class="font-semibold text-agri-green" data-bind="ndvi.average">0.67</span>
+                                    </div>
+                                    <div class="flex justify-between">
+                                        <span>Healthy Area:</span>
+                                        <span class="font-semibold text-agri-green" data-bind="ndvi.healthyPercent">78%</span>
+                                    </div>
+                                    <div class="flex justify-between">
+                                        <span>Risk Areas:</span>
+                                        <span class="font-semibold text-agri-amber" data-bind="ndvi.riskPercent">12%</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <!-- @END_COMPONENT: NDVIVisualization -->
+
+                <!-- @COMPONENT: WeatherCard [OpenWeatherMap integration] -->
+                <div class="bg-white rounded-xl shadow-lg p-6">
+                    <h2 class="text-xl font-semibold text-gray-900 mb-4">Weather Forecast</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <!-- Current Weather -->
+                        <div class="flex items-center space-x-4">
+                            <!-- A bright sunny day with blue sky and white clouds -->
+                            <img src="https://images.unsplash.com/photo-1504608524841-42fe6f032b4b?ixlib=rb-4.0.3&auto=format&fit=crop&w=100&h=100" alt="Current weather conditions" class="w-16 h-16 rounded-lg object-cover"/>
+                            <div>
+                                <p class="text-2xl font-bold text-gray-900" data-bind="weather.temperature">24°C</p>
+                                <p class="text-gray-600" data-bind="weather.description">Partly Cloudy</p>
+                                <p class="text-sm text-gray-500" data-bind="weather.location">San Francisco, CA</p>
+                            </div>
+                        </div>
+                        
+                        <!-- Weather Details -->
+                        <div class="grid grid-cols-2 gap-4">
+                            <div class="text-center">
+                                <p class="text-sm text-gray-600">Humidity</p>
+                                <p class="text-lg font-semibold text-gray-900" data-bind="weather.humidity">67%</p>
+                            </div>
+                            <div class="text-center">
+                                <p class="text-sm text-gray-600">Wind Speed</p>
+                                <p class="text-lg font-semibold text-gray-900" data-bind="weather.windSpeed">12 km/h</p>
+                            </div>
+                            <div class="text-center">
+                                <p class="text-sm text-gray-600">Pressure</p>
+                                <p class="text-lg font-semibold text-gray-900" data-bind="weather.pressure">1013 hPa</p>
+                            </div>
+                            <div class="text-center">
+                                <p class="text-sm text-gray-600">Rain Chance</p>
+                                <p class="text-lg font-semibold text-agri-amber" data-bind="weather.rainChance">25%</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <!-- @END_COMPONENT: WeatherCard -->
+            </div>
+
+            <!-- Right Column - Actions and Predictions -->
+            <div class="space-y-6">
+                
+                <!-- @COMPONENT: PestRiskCard [risk prediction system] -->
+                <div class="bg-white rounded-xl shadow-lg p-6">
+                    <h2 class="text-xl font-semibold text-gray-900 mb-4">Pest Risk Assessment</h2>
+                    
+                    <!-- Overall Risk Level -->
+                    <div class="text-center mb-6">
+                        <div class="inline-flex items-center justify-center w-20 h-20 rounded-full bg-yellow-100 mb-3">
+                            <i class="fas fa-bug text-3xl text-yellow-600"></i>
+                        </div>
+                        <p class="text-2xl font-bold text-yellow-600" data-bind="pest.riskLevel">MODERATE</p>
+                        <p class="text-sm text-gray-600">Risk Level</p>
+                    </div>
+                    
+                    <!-- Risk Factors -->
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between p-3 bg-red-50 rounded-lg">
+                            <span class="text-sm font-medium">High Humidity</span>
+                            <span class="px-2 py-1 bg-red-200 text-red-800 rounded text-xs">HIGH RISK</span>
+                        </div>
+                        <div class="flex items-center justify-between p-3 bg-green-50 rounded-lg">
+                            <span class="text-sm font-medium">NDVI Health</span>
+                            <span class="px-2 py-1 bg-green-200 text-green-800 rounded text-xs">LOW RISK</span>
+                        </div>
+                        <div class="flex items-center justify-between p-3 bg-yellow-50 rounded-lg">
+                            <span class="text-sm font-medium">VOC Levels</span>
+                            <span class="px-2 py-1 bg-yellow-200 text-yellow-800 rounded text-xs">MODERATE</span>
+                        </div>
+                        <div class="flex items-center justify-between p-3 bg-yellow-50 rounded-lg">
+                            <span class="text-sm font-medium">Soil Moisture</span>
+                            <span class="px-2 py-1 bg-yellow-200 text-yellow-800 rounded text-xs">MODERATE</span>
+                        </div>
+                    </div>
+                </div>
+                <!-- @END_COMPONENT: PestRiskCard -->
+
+                <!-- @COMPONENT: DiseaseDetectionCard [Plant.ID integration] -->
+                <div class="bg-white rounded-xl shadow-lg p-6">
+                    <h2 class="text-xl font-semibold text-gray-900 mb-4">Disease Detection</h2>
+                    
+                    <!-- Upload Area -->
+                    <div class="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-agri-green transition-colors cursor-pointer" data-event="click:openFileUpload">
+                        <i class="fas fa-upload text-3xl text-gray-400 mb-3"></i>
+                        <p class="text-gray-600 mb-2">Upload leaf image for analysis</p>
+                        <p class="text-sm text-gray-500">Supported: JPG, PNG (max 5MB)</p>
+                        <input type="file" class="hidden" accept="image/*" data-implementation="File upload for Plant.ID API"/>
+                    </div>
+                    
+                    <!-- Results Area (hidden by default) -->
+                    <div id="disease-results" class="mt-4 hidden" data-mock="true">
+                        <div class="bg-red-50 border border-red-200 rounded-lg p-4">
+                            <div class="flex items-start space-x-3">
+                                <i class="fas fa-exclamation-triangle text-red-500 mt-1"></i>
+                                <div>
+                                    <h3 class="font-semibold text-red-800">Leaf Spot Disease Detected</h3>
+                                    <p class="text-sm text-red-700 mt-1">Confidence: 87%</p>
+                                    <div class="mt-3">
+                                        <p class="text-sm font-medium text-gray-700">Treatment:</p>
+                                        <p class="text-sm text-gray-600 mt-1">Apply fungicide and improve air circulation</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <!-- @END_COMPONENT: DiseaseDetectionCard -->
+
+                <!-- @COMPONENT: CropRecommendationCard [recommendation system] -->
+                <div class="bg-white rounded-xl shadow-lg p-6">
+                    <h2 class="text-xl font-semibold text-gray-900 mb-4">Crop Recommendations</h2>
+                    
+                    <!-- Input Form -->
+                    <form class="space-y-4 mb-6">
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-medium text-gray-700 mb-1">Temperature (°C)</label>
+                                <input type="number" placeholder="25" class="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:ring-agri-green focus:border-agri-green">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-gray-700 mb-1">Humidity (%)</label>
+                                <input type="number" placeholder="65" class="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:ring-agri-green focus:border-agri-green">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-gray-700 mb-1">pH Level</label>
+                                <input type="number" step="0.1" placeholder="6.5" class="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:ring-agri-green focus:border-agri-green">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-gray-700 mb-1">Rainfall (mm)</label>
+                                <input type="number" placeholder="800" class="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:ring-agri-green focus:border-agri-green">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-gray-700 mb-1">Soil Type</label>
+                            <select class="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:ring-agri-green focus:border-agri-green">
+                                <option>Clay</option>
+                                <option>Sandy</option>
+                                <option>Loamy</option>
+                                <option>Silt</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="w-full bg-agri-green text-white py-2 rounded-md font-medium hover:bg-agri-dark-green transition-colors" data-event="click:getCropRecommendations">
+                            Get Recommendations
+                        </button>
+                    </form>
+                    
+                    <!-- Recommendations Results -->
+                    <div id="crop-recommendations" class="space-y-3" data-mock="true">
+                        <!-- @MAP: recommendations.map(crop => ( -->
+                        <div class="flex items-center justify-between p-3 bg-green-50 rounded-lg border border-green-200">
+                            <div class="flex items-center space-x-3">
+                                <i class="fas fa-seedling text-green-600"></i>
+                                <span class="font-medium text-gray-900">Tomatoes</span>
+                            </div>
+                            <span class="text-sm text-green-700 font-medium">95% Match</span>
+                        </div>
+                        <div class="flex items-center justify-between p-3 bg-green-50 rounded-lg border border-green-200">
+                            <div class="flex items-center space-x-3">
+                                <i class="fas fa-seedling text-green-600"></i>
+                                <span class="font-medium text-gray-900">Peppers</span>
+                            </div>
+                            <span class="text-sm text-green-700 font-medium">89% Match</span>
+                        </div>
+                        <div class="flex items-center justify-between p-3 bg-green-50 rounded-lg border border-green-200">
+                            <div class="flex items-center space-x-3">
+                                <i class="fas fa-seedling text-green-600"></i>
+                                <span class="font-medium text-gray-900">Cucumber</span>
+                            </div>
+                            <span class="text-sm text-green-700 font-medium">82% Match</span>
+                        </div>
+                        <!-- @END_MAP )) -->
+                    </div>
+                </div>
+                <!-- @END_COMPONENT: CropRecommendationCard -->
+            </div>
+        </div>
+        <!-- @END_COMPONENT: DashboardGrid -->
+    </main>
+
+    <script>
+    (function() {
+        // Initialize Chart.js for sensor data visualization
+        const ctx = document.getElementById('sensorChart');
+        if (ctx) {
+            // TODO: Initialize Chart.js line chart with ThingSpeak data
+            const chart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: ['12:00', '12:15', '12:30', '12:45', '13:00', '13:15'],
+                    datasets: [{
+                        label: 'Soil Moisture',
+                        data: [65, 67, 68, 66, 69, 68],
+                        borderColor: '#22C55E',
+                        backgroundColor: 'rgba(34, 197, 94, 0.1)',
+                        tension: 0.4
+                    }, {
+                        label: 'VOC Level',
+                        data: [280, 285, 287, 290, 285, 287],
+                        borderColor: '#3B82F6',
+                        backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                        tension: 0.4,
+                        yAxisID: 'y1'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                        }
+                    },
+                    scales: {
+                        y: {
+                            type: 'linear',
+                            display: true,
+                            position: 'left',
+                        },
+                        y1: {
+                            type: 'linear',
+                            display: true,
+                            position: 'right',
+                            grid: {
+                                drawOnChartArea: false,
+                            },
+                        },
+                    }
+                }
+            });
+        }
+
+        // Generate NDVI heatmap visualization
+        const ndviCanvas = document.getElementById('ndviCanvas');
+        if (ndviCanvas) {
+            const ctx = ndviCanvas.getContext('2d');
+            const width = 300;
+            const height = 300;
+            const gridSize = 50;
+            
+            function generateNDVIHeatmap() {
+                // TODO: Use actual lightVal from ThingSpeak for NDVI calculation
+                const lightVal = 742; // Mock value
+                
+                const imageData = ctx.createImageData(width, height);
+                const data = imageData.data;
+                
+                for (let y = 0; y < height; y++) {
+                    for (let x = 0; x < width; x++) {
+                        const index = (y * width + x) * 4;
+                        
+                        // Simulate NDVI calculation with noise
+                        const noise = (Math.random() - 0.5) * 100;
+                        const IR = lightVal + noise;
+                        const R = 255 - lightVal + noise;
+                        const ndvi = (IR - R) / (IR + R);
+                        
+                        // Color mapping based on NDVI value
+                        let r, g, b;
+                        if (ndvi < 0.2) {
+                            r = 255; g = 0; b = 0; // Red
+                        } else if (ndvi < 0.4) {
+                            r = 255; g = 255; b = 0; // Yellow
+                        } else if (ndvi < 0.6) {
+                            r = 144; g = 238; b = 144; // Light Green
+                        } else {
+                            r = 0; g = 128; b = 0; // Dark Green
+                        }
+                        
+                        data[index] = r;
+                        data[index + 1] = g;
+                        data[index + 2] = b;
+                        data[index + 3] = 255;
+                    }
+                }
+                
+                ctx.putImageData(imageData, 0, 0);
+            }
+            
+            generateNDVIHeatmap();
+            
+            // Refresh NDVI heatmap every 15 seconds
+            setInterval(generateNDVIHeatmap, 15000);
+        }
+
+        // Simulate data updates every 15 seconds
+        function updateSensorData() {
+            // TODO: Fetch real data from ThingSpeak API
+            // TODO: Update weather data from OpenWeatherMap
+            // TODO: Recalculate pest risk assessment
+            console.log('Updating sensor data...');
+        }
+
+        setInterval(updateSensorData, 15000);
+
+        // File upload handler for disease detection
+        document.addEventListener('click', function(e) {
+            if (e.target.closest('[data-event*="openFileUpload"]')) {
+                const fileInput = document.querySelector('input[type="file"]');
+                fileInput.click();
+            }
+        });
+
+        // Form submission handlers
+        document.addEventListener('submit', function(e) {
+            e.preventDefault();
+            if (e.target.querySelector('[data-event*="getCropRecommendations"]')) {
+                // TODO: Process form data and generate crop recommendations
+                console.log('Getting crop recommendations...');
+            }
+        });
+
+        // Show rain alert conditionally
+        function checkRainAlert() {
+            // TODO: Check weather forecast for rain in next 24 hours
+            // TODO: Show/hide rain alert banner
+            // TODO: Send email alert via EmailJS if needed
+            const rainChance = 25; // Mock value
+            const alertBanner = document.getElementById('rain-alert');
+            
+            if (rainChance > 70) {
+                alertBanner.classList.remove('hidden');
+            }
+        }
+
+        checkRainAlert();
+    })();
+    </script>
+</body>
+</html>

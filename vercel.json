@@ -1,0 +1,20 @@
+{
+  "build": {
+    "env": {
+      "VITE_API_URL": "https://green-eye-cube.vercel.app"
+    }
+  },
+  "routes": [
+    {
+      "src": "/api/(.*)",
+      "dest": "/api/$1"
+    },
+    {
+      "src": "/(.*)",
+      "dest": "/",
+      "headers": {
+        "Cache-Control": "public, max-age=3600"
+      }
+    }
+  ]
+}
